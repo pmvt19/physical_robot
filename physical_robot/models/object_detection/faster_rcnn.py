@@ -114,12 +114,20 @@ class FasterRCNN:
 
         self.model = self.model.to(self.device)
 
+    def preprocess_frame(self, frame: np.ndarray) -> np.ndarray:
+        preprocessed_frame = frame.copy()
+        preprocessed_frame = cv2.resize(preprocessed_frame, (640, 360))
+        preprocessed_frame = np.flip(preprocessed_frame, axis=1)
+        preprocessed_frame = preprocessed_frame.transpose((2, 0, 1))
+        preprocessed_frame = preprocessed_frame / 255.0
+        return preprocessed_frame
+
     def _batch_single_image(self, image: np.ndarray) -> np.ndarray:
         return image[np.newaxis, :]
 
     def inference(self, image: np.ndarray):
-        image = image.transpose((2, 0, 1))
-        batch_image = self._batch_single_image(image)
+        preprocessed_frame = self.preprocess_frame(image)
+        batch_image = self._batch_single_image(preprocessed_frame)
         batch_image = torch.FloatTensor(batch_image).to(self.device)
         with torch.no_grad():
             result = self.model(batch_image)
@@ -142,27 +150,6 @@ if __name__ == "__main__":
 
         frame_copy = frame.copy()
 
-        # Extract the Dimensions of the frame
-        width = int(cap.get(3))
-        height = int(cap.get(4))
-
-        frame = cv2.resize(frame, (640, 360))
-        frame = np.flip(frame, axis=1)
-        
-
-        # frame = frame.transpose((2, 0, 1))
-        frame = frame / 255.0
-        # frame = np.expand_dims(frame, axis=0)
-
-        # frame = frame.double()
-
-        # print("Frame Size:", frame.shape)
-
-        # frame = torch.from_numpy(frame.copy())
-        # frame = frame.double()
-        # frame = torch.FloatTensor(frame)
-        # print("Frame Size After Conversion:", type(frame))
-        frame_copy = np.flip(frame_copy, axis=1)
         detections = detector.inference(frame)
 
         detections = detections[0]
