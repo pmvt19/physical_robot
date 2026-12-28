@@ -100,20 +100,30 @@ CLASSES = {0: u'__background__',
 91 : u'hair brush'}
 
 class FasterRCNN:
-    def __init__(self):
+    def __init__(self, use_gpu: bool = True):
         self.model = torchvision.models.detection.fasterrcnn_resnet50_fpn(pretrained=True)
+        self.model.eval()
+
+        self.device: str = "cpu" 
+
+        if use_gpu:
+            if torch.cuda.is_available():
+                self.device = "cuda"
+            elif torch.backends.mps.is_available():
+                self.device = "mps"
+
+        self.model = self.model.to(self.device)
 
     def _batch_single_image(self, image: np.ndarray) -> np.ndarray:
         return image[np.newaxis, :]
 
     def inference(self, image: np.ndarray):
+        image = image.transpose((2, 0, 1))
         batch_image = self._batch_single_image(image)
-        batch_image = torch.FloatTensor(batch_image)
+        batch_image = torch.FloatTensor(batch_image).to(self.device)
         with torch.no_grad():
             result = self.model(batch_image)
-        print("result", result)
         return result
-    
 
 
 if __name__ == "__main__":
@@ -153,23 +163,27 @@ if __name__ == "__main__":
         # frame = torch.FloatTensor(frame)
         # print("Frame Size After Conversion:", type(frame))
         frame_copy = np.flip(frame_copy, axis=1)
-        with torch.no_grad():
-            detections = detector.inference(frame)
+        detections = detector.inference(frame)
 
-            detections = detections[0]
+        detections = detections[0]
 
-            # print("Sizes of outputs:", detections[output[0]].size(), detections[output[1]].size(), detections[output[2]].size())
+        num_objects_detected = detections['labels'].size()[0]
 
-            num_objects_detected = detections['labels'].size()[0]
+        boxes = detections['boxes']
+        labels = detections['labels']
+        scores = detections['scores']
 
-            boxes = detections['boxes']
-            labels = detections['labels']
-            scores = detections['scores']
+        frame_copy = cv2.resize(frame_copy, (640, 360))
 
-            for i in range(num_objects_detected):
-                if scores[i] > 0.7:
-                    idx = int(detections["labels"][i])
-                    start_x, start_y, end_x, end_y = detections['boxes'][i].detach().numpy().astype(int)
-                    frame_copy = cv2.rectangle(frame_copy.copy(), (start_x, start_y), (end_x, end_y), (255, 0, 0), 2)
-                    cv2.putText(frame_copy, str(CLASSES[idx]), (start_x, start_y-10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 0, 0), 2)
+        for i in range(num_objects_detected):
+            if scores[i] > 0.9:
+                
+                idx = int(detections["labels"][i])
+                start_x, start_y, end_x, end_y = detections['boxes'][i].cpu().detach().numpy().astype(int)
+                frame_copy = cv2.rectangle(frame_copy.copy(), (start_x, start_y), (end_x, end_y), (255, 0, 0), 2)
+                cv2.putText(frame_copy, str(CLASSES[idx]), (start_x, start_y-10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 0, 0), 2)
+
+        frame_resize = cv2.resize(frame_copy, (640, 360))
+        cv2.imshow("frame copy", frame_copy)
+        cv2.imshow("frame resize", frame_resize)
 
