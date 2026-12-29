@@ -85,13 +85,13 @@ class FasterRCNN:
                 canvas_frame, (start_x, start_y), (end_x, end_y), (255, 0, 0), 2
             )
             cv2.putText(
-                canvas_frame,
-                str(CLASSES[idx]),
-                (start_x, start_y - 10),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.5,
-                (255, 0, 0),
-                2,
+                img=canvas_frame,
+                text=str(CLASSES[idx]),
+                org=(start_x, start_y - 10),
+                fontFace=cv2.FONT_HERSHEY_SIMPLEX,
+                fontScale=0.5,
+                color=(255, 0, 0),
+                thickness=2,
             )
 
     def process_and_draw_detections(
