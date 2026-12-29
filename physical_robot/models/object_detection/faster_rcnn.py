@@ -50,7 +50,9 @@ class FasterRCNN:
             result = self.model(batch_image)[0]
         return result
 
-    def process_detections(self, detections: dict, supress_nonhuman: bool = True):
+    def process_detections(
+        self, detections: dict, supress_nonhuman: bool = True
+    ) -> dict:
         num_objects_detected = detections["labels"].size()[0]
         scores = detections["scores"]
         processed_detections = defaultdict(list)
@@ -71,7 +73,9 @@ class FasterRCNN:
 
         return processed_detections
 
-    def draw_detections(self, canvas_frame: np.ndarray, processed_detections: dict):
+    def draw_detections(
+        self, canvas_frame: np.ndarray, processed_detections: dict
+    ) -> None:
         num_detections = len(processed_detections["labels"])
         for d_idx in range(num_detections):
             idx = processed_detections["labels"][d_idx]
@@ -90,7 +94,9 @@ class FasterRCNN:
                 2,
             )
 
-    def process_and_draw_detections(self, canvas_frame: np.ndarray, detections: list):
+    def process_and_draw_detections(
+        self, canvas_frame: np.ndarray, detections: list
+    ) -> None:
         processed_detections = self.process_detections(
             detections, supress_nonhuman=False
         )
