@@ -1,16 +1,18 @@
+from collections import defaultdict
+
+import cv2
+import numpy as np
 import torch
 import torchvision
-from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
-import cv2 
-import numpy as np 
-import time 
-from collections import defaultdict
 
 from physical_robot.models.object_detection.utils.faster_rcnn_classes import CLASSES
 
+
 class FasterRCNN:
     def __init__(self, use_gpu: bool = True, confidence_threshold: float = 0.9):
-        self.model = torchvision.models.detection.fasterrcnn_resnet50_fpn(pretrained=True)
+        self.model = torchvision.models.detection.fasterrcnn_resnet50_fpn(
+            pretrained=True
+        )
         self.model.eval()
 
         self.device: str = "cpu"
@@ -27,7 +29,9 @@ class FasterRCNN:
 
         self.confidence_threshold = confidence_threshold
 
-    def preprocess_frame(self, frame: np.ndarray, do_transpose: bool = True) -> np.ndarray:
+    def preprocess_frame(
+        self, frame: np.ndarray, do_transpose: bool = True
+    ) -> np.ndarray:
         preprocessed_frame = frame.copy()
         preprocessed_frame = np.flip(preprocessed_frame, axis=1)
         if do_transpose:
@@ -47,15 +51,15 @@ class FasterRCNN:
         return result
 
     def process_detections(self, detections: dict, supress_nonhuman: bool = True):
-        num_objects_detected = detections['labels'].size()[0]
-        scores = detections['scores']
+        num_objects_detected = detections["labels"].size()[0]
+        scores = detections["scores"]
         processed_detections = defaultdict(list)
 
         for i in range(num_objects_detected):
             score = scores[i]
             if score > self.confidence_threshold:
                 idx = int(detections["labels"][i])
-                box = detections['boxes'][i].cpu().detach().numpy().astype(int)
+                box = detections["boxes"][i].cpu().detach().numpy().astype(int)
 
                 # Skip all non person detections if flag is set
                 if supress_nonhuman and idx != 1:
@@ -69,22 +73,34 @@ class FasterRCNN:
 
     def draw_detections(self, canvas_frame: np.ndarray, processed_detections: dict):
         num_detections = len(processed_detections["labels"])
-        for detection_idx in range(num_detections):
-            idx = processed_detections["labels"][detection_idx]
-            start_x, start_y, end_x, end_y = processed_detections["boxes"][detection_idx]
+        for d_idx in range(num_detections):
+            idx = processed_detections["labels"][d_idx]
+            start_x, start_y, end_x, end_y = processed_detections["boxes"][d_idx]
 
-            cv2.rectangle(canvas_frame, (start_x, start_y), (end_x, end_y), (255, 0, 0), 2)
-            cv2.putText(canvas_frame, str(CLASSES[idx]), (start_x, start_y-10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 0, 0), 2)
+            cv2.rectangle(
+                canvas_frame, (start_x, start_y), (end_x, end_y), (255, 0, 0), 2
+            )
+            cv2.putText(
+                canvas_frame,
+                str(CLASSES[idx]),
+                (start_x, start_y - 10),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.5,
+                (255, 0, 0),
+                2,
+            )
 
     def process_and_draw_detections(self, canvas_frame: np.ndarray, detections: list):
-        processed_detections = self.process_detections(detections, supress_nonhuman=False)
+        processed_detections = self.process_detections(
+            detections, supress_nonhuman=False
+        )
         self.draw_detections(canvas_frame, processed_detections)
 
 
 if __name__ == "__main__":
     detector = FasterRCNN()
-    
-    cap = cv2.VideoCapture(1) # Use 1 if on Mac and have an iPhone?
+
+    cap = cv2.VideoCapture(1)  # Use 1 if on Mac and have an iPhone?
 
     ret, frame = cap.read()
 
@@ -92,7 +108,7 @@ if __name__ == "__main__":
         ret, frame = cap.read()
 
         cv2.imshow("frame", frame)
-        if cv2.waitKey(1) == ord('q'):
+        if cv2.waitKey(1) == ord("q"):
             break
 
         frame_copy = frame.copy()
@@ -101,4 +117,3 @@ if __name__ == "__main__":
         detector.process_and_draw_detections(frame_copy, detections)
 
         cv2.imshow("frame copy", frame_copy)
-
