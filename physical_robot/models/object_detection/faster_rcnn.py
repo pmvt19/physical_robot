@@ -82,7 +82,11 @@ class FasterRCNN:
             start_x, start_y, end_x, end_y = processed_detections["boxes"][d_idx]
 
             cv2.rectangle(
-                canvas_frame, (start_x, start_y), (end_x, end_y), (255, 0, 0), 2
+                img=canvas_frame,
+                pt1=(start_x, start_y),
+                pt2=(end_x, end_y),
+                color=(255, 0, 0),
+                thickness=2
             )
             cv2.putText(
                 img=canvas_frame,
